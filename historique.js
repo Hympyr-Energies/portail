@@ -29,6 +29,7 @@ const H_ACTION = {
   acces_modifie: 'Accès à un outil modifié',
   acces_retire: 'Accès à un outil retiré',
   renommer_outil: 'Outil renommé',
+  marque_outil: 'Marque d\'un outil modifiée',
   ticket_statut: 'Statut d\'un ticket modifié',
   rappels_reprogrammes: 'Rappels d\'un autre compte reprogrammés',
   coffre_cree: 'Coffre des mots de passe créé',
@@ -52,11 +53,11 @@ const H_CAT = [['tout', 'Tout'], ['mdp', 'Mots de passe'], ['droits', 'Droits et
 function hCat(a) {
   if (a === 'mot_de_passe' || a.startsWith('coffre_')) return 'mdp';
   if (a.startsWith('acces_') || a.startsWith('admin_')) return 'droits';
-  if (a === 'renommer_outil' || a === 'ticket_statut' || a === 'rappels_reprogrammes') return 'outils';
+  if (a === 'renommer_outil' || a === 'marque_outil' || a === 'ticket_statut' || a === 'rappels_reprogrammes') return 'outils';
   return 'comptes';
 }
 const H_ORIGINE = { outil: 'depuis l\'écran d\'un outil', serveur: 'via la gestion des comptes', sql: 'automatique ou SQL' };
-const H_CHAMP = { prenom: 'Prénom', nom: 'Nom', pole: 'Pôle', email: 'E-mail', role: 'Rôle', expire_le: 'Fin d\'accès', description: 'Description',
+const H_CHAMP = { prenom: 'Prénom', nom: 'Nom', pole: 'Pôle', email: 'E-mail', role: 'Rôle', expire_le: 'Fin d\'accès', description: 'Description', marque: 'Marque',
   actif: 'Compte actif', admin_portail: 'Administrateur', version: 'Version de la clé', rappel_date: 'Date de rappel' };
 const H_COFFRE_CHAMP = { entite: 'entité', usage: 'usage', identifiant: 'identifiant', mot_de_passe: 'mot de passe', url: 'URL' };
 
@@ -67,6 +68,7 @@ function hValeur(k, v) {
   if (v === null || v === undefined || v === '') return 'vide';
   if (k === 'role') return ROLE_LABEL[v] || v;
   if (k === 'pole') return POLE_LABEL[v] || v;
+  if (k === 'marque') return MARQUE_LABEL[v] || v;
   if (k === 'expire_le') return dCourt(v);
   if (typeof v === 'boolean') return v ? 'oui' : 'non';
   return String(v);

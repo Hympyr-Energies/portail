@@ -62,6 +62,11 @@ const TOOL_ICON = { cockpit_appels: 'phone', cockpit_granules: 'calc', renommage
 const ROLE_LABEL = { admin: 'Administrateur', manager: 'Manager', commercial: 'Commercial', direction: 'Direction', responsable: 'Responsable', editeur: 'Éditeur', lecteur: 'Lecteur', membre: 'Membre' };
 const POLE_LABEL = { commercial: 'Commercial', logistique: 'Logistique', pilotage: 'Pilotage', communication: 'Communication', comptable: 'Comptabilité' };
 const POLE_FILTER_FROM = 9; // décision du 24/11 : filtre par pôle seulement au-delà de 8 outils
+// Marques du Groupe, dans l'ordre des filtres de « Mes outils » ; valeurs = contrainte portail_outils_marque_check
+const MARQUE_LABEL = { energies: 'Énergies', granules: 'Granulés', transport: 'Transport', groupe: 'Groupe' };
+// couleur « profond » de chaque marque (charte, section 01) pour la barre du navigateur mobile
+const MARQUE_PROFOND = { groupe: '#1D2226', energies: '#073D27', transport: '#081B3D', granules: '#3D2408' };
+const MARQUE_CLE = 'hy-portail-marque'; // dernier filtre choisi, mémorisé sur l'appareil (simple confort)
 
 /* ---------- aides d'animation et de contrôles (reprises de la charte) ---------- */
 function stagger(scope) {
@@ -154,7 +159,7 @@ function renderLogos() { $$('[data-logo]').forEach(l => { l.innerHTML = logoHTML
 /* =========================================================
    DONNÉES
    ========================================================= */
-const S = { user: null, nom: '', outils: [], usage: {}, view: 'outils', pole: 'tous', admin: false };
+const S = { user: null, nom: '', outils: [], usage: {}, view: 'outils', pole: 'tous', marque: 'tous', admin: false };
 
 async function loadOutils() {
   const { data, error } = await sb.rpc('portail_mes_outils');
@@ -214,8 +219,9 @@ function toolHTML(o) {
   </a>`;
 }
 function renderTools() {
-  const list = S.pole === 'tous' ? S.outils : S.outils.filter(o => o.pole === S.pole);
+  const list = S.outils.filter(o => (S.marque === 'tous' || o.marque === S.marque) && (S.pole === 'tous' || o.pole === S.pole));
   $('#tools').innerHTML = list.length ? list.map(toolHTML).join('')
+    : S.outils.length ? `<div class="tools-empty glass" data-st><h3>Aucun outil avec ces filtres</h3><p class="muted" style="margin-top:6px">Choisissez « Tous les outils » pour tout revoir.</p></div>`
     : `<div class="tools-empty glass" data-st><h3>Aucun outil pour l'instant</h3><p class="muted" style="margin-top:6px">Demandez un accès avec le bouton ci-dessous : l'administrateur l'ouvre depuis Supabase.</p></div>`;
   stagger($('#tools'));
 }
@@ -223,8 +229,45 @@ function renderPoles() {
   const box = $('#poleSeg');
   const poles = [...new Set(S.outils.map(o => o.pole).filter(Boolean))];
   box.hidden = S.outils.length < POLE_FILTER_FROM || poles.length < 2;
-  if (box.hidden) return;
+  if (box.hidden) { S.pole = 'tous'; return; }
   seg(box, [['tous', 'Tous'], ...poles.map(p => [p, POLE_LABEL[p] || p])], S.pole, v => { S.pole = v; renderTools(); });
+}
+
+/* ---------- filtre par marque ----------
+   Seules les marques où la personne a au moins un outil sont proposées (portail_mes_outils ne renvoie que ses outils).
+   Une seule marque : pas de barre, « Tous les outils » et la marque montreraient la même liste.
+   La marque choisie habille la page avec sa charte (html[data-brand] : couleurs, fond, formes) sur « Mes outils » ;
+   « Tous les outils », Mon compte et l'Administration restent aux couleurs du Groupe. */
+const marquesDispo = () => Object.keys(MARQUE_LABEL).filter(m => S.outils.some(o => o.marque === m));
+const brandDeVue = v => (v === 'outils' && S.marque !== 'tous') ? S.marque : 'groupe';
+const sceneDeVue = v => (v === 'outils' && S.marque !== 'tous') ? 'outils-marque' : v;
+function appliquerBrand(view) {
+  const b = brandDeVue(view);
+  $$('.scene').forEach(s => s.classList.toggle('on', s.dataset.scene === sceneDeVue(view)));
+  if (root.dataset.brand === b) return;
+  root.dataset.brand = b;
+  const m = $('meta[name=theme-color]'); if (m) m.content = MARQUE_PROFOND[b];
+}
+/* Changement de marque : fondu de toute la page comme dans la charte ; sinon transition douce des couleurs */
+function changerBrand(view, majContenu) {
+  const apply = () => { appliquerBrand(view); if (majContenu) majContenu(); };
+  if (brandDeVue(view) === root.dataset.brand) { apply(); return; }
+  if (!document.startViewTransition || RM) {
+    root.classList.add('soft-swap'); apply(); setTimeout(() => root.classList.remove('soft-swap'), 760); return;
+  }
+  root.classList.add('vt-brand');
+  const vt = document.startViewTransition(apply);
+  vt.ready.catch(() => {}); vt.finished.catch(() => {}).finally(() => root.classList.remove('vt-brand'));
+}
+function renderMarques() {
+  const box = $('#marqueSeg'), dispo = marquesDispo();
+  if (S.marque !== 'tous' && !dispo.includes(S.marque)) S.marque = 'tous'; // accès retiré ou outil changé de marque
+  box.hidden = dispo.length < 2;
+  if (box.hidden) S.marque = 'tous';
+  else seg(box, [['tous', 'Tous les outils'], ...dispo.map(m => [m, MARQUE_LABEL[m]])], S.marque, v => {
+    S.marque = v; store.set(MARQUE_CLE, v);
+    changerBrand(S.view, renderTools);
+  });
 }
 function renderAccount() {
   $('#accName').textContent = S.nom || prenom();
@@ -262,7 +305,8 @@ async function go(view) {
   $$('#tabs button[data-tab]').forEach(b => { const on = b.dataset.tab === view; b.classList.toggle('on', on); b.setAttribute('aria-current', on ? 'page' : 'false'); });
   place($('#tabs')._ind, $('#tabs button.on'), false);
   $$('#bottombar button[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === view));
-  $$('.scene').forEach(s => s.classList.toggle('on', s.dataset.scene === view));
+  if (brandDeVue(view) !== root.dataset.brand) { root.classList.add('soft-swap'); setTimeout(() => root.classList.remove('soft-swap'), 760); }
+  appliquerBrand(view);
   await from.animate([{ opacity: 1 }, { opacity: 0, transform: `translateY(${RM ? 0 : -6}px)` }], { duration: 180, easing: 'cubic-bezier(.4,0,1,1)', fill: 'forwards' }).done;
   from.hidden = true; from.getAnimations().forEach(a => a.cancel());
   if (from.id === 'v-admin') coffreVerrouiller(); // quitter l'administration referme le coffre
@@ -358,7 +402,7 @@ async function loadAdmin() {
   const [co, ac, ou, cp, tk] = await Promise.all([
     sb.from('portail_collaborateurs').select('*'),
     sb.from('portail_acces').select('*'),
-    sb.from('portail_outils').select('slug,nom,description,roles_possibles,ordre,statut').order('ordre'),
+    sb.from('portail_outils').select('slug,nom,description,marque,roles_possibles,ordre,statut').order('ordre'),
     sb.rpc('portail_admin_comptes'),
     chargerTickets()
   ]);
@@ -379,7 +423,7 @@ async function openAdmin() {
 /* Titre de la rubrique ; Historique (historique.js) et Mots de passe du Groupe (coffre.js) ont leur propre rendu */
 const ADM_TITRE = {
   acces: ['Accès aux outils', 'Un collaborateur, des outils, un rôle par outil. Chaque modification est recopiée dans l\'outil concerné.'],
-  outils: ['Outils', 'Nom et description affichés dans le portail.'],
+  outils: ['Outils', 'Nom, description et marque affichés dans le portail.'],
   tickets: ['Tickets', 'Les demandes envoyées depuis le portail et les outils.'],
   historique: ['Historique des actions', 'Qui a fait quoi, quand, dans l\'administration du portail. Traces horodatées, non modifiables, non supprimables.'],
   coffre: ['Mots de passe du Groupe', 'Licences, outils, bases de données : un coffre chiffré de bout en bout, protégé par une phrase secrète connue des seuls administrateurs.']
@@ -434,37 +478,46 @@ function accesAdminHTML() {
       ${libresHTML}
     </div>` : ''}`;
 }
-/* --- outils : nom et description affichés (l'identifiant et l'adresse ne changent pas, voir sql/9_renommer_outils.sql) --- */
+/* --- outils : nom, description et marque (l'identifiant et l'adresse ne changent pas, voir sql/9 et sql/19) --- */
 function outilsAdminHTML() {
+  const marques = o => Object.entries(MARQUE_LABEL).map(([v, l]) => `<option value="${v}" ${o.marque === v ? 'selected' : ''}>${l}</option>`).join('');
   return `<p class="muted adm-intro" data-st>Le nom et la description apparaissent sur les cartes « Mes outils », dans les fiches collaborateurs et les tickets.
-      L'adresse de l'outil et les droits ne changent pas.</p>
+      La marque range l'outil dans le filtre de « Mes outils » et lui donne sa couleur. L'adresse de l'outil et les droits ne changent pas.</p>
     <div class="adm-list">${A.outils.map(o => `<form class="adm-row adm-outil glass" data-st data-outil-form="${esc(o.slug)}" novalidate>
       <label class="field"><span>Nom affiché</span><input class="input" name="nom" required minlength="2" maxlength="40" value="${esc(o.nom)}"></label>
       <label class="field"><span>Description</span><input class="input" name="description" maxlength="160" value="${esc(o.description || '')}"></label>
+      <label class="field"><span>Marque</span><select class="input" name="marque">${marques(o)}</select></label>
       <button class="btn ghost sm mag" type="submit">${ic('check')}<span>Enregistrer</span></button>
       <p class="msg" role="status" aria-live="polite"></p>
     </form>`).join('')}</div>`;
 }
 async function saveOutil(f) {
   const o = A.outils.find(x => x.slug === f.dataset.outilForm); if (!o) return;
-  const nom = f.nom.value.trim(), description = f.description.value.trim(), msg = $('.msg', f), btn = $('button', f);
+  const nom = f.nom.value.trim(), description = f.description.value.trim(), marque = f.marque.value, msg = $('.msg', f), btn = $('button', f);
   if (nom.length < 2) { setMsg(msg, 'Le nom doit faire au moins 2 caractères.'); f.nom.focus(); return; }
-  if (nom === o.nom && description === (o.description || '')) { setMsg(msg, 'Aucune modification.', 'ok'); return; }
+  // seuls les champs modifiés partent : un renommage marche même si sql/19 (droit sur la marque) n'est pas encore passé
+  const maj = {};
+  if (nom !== o.nom) maj.nom = nom;
+  if (description !== (o.description || '')) maj.description = description || null;
+  if (marque !== o.marque) maj.marque = marque;
+  if (!Object.keys(maj).length) { setMsg(msg, 'Aucune modification.', 'ok'); return; }
   btn.disabled = true;
   // .select() : sans droit d'écriture, la RLS ne renvoie aucune ligne au lieu d'une erreur
-  const { data, error } = await sb.from('portail_outils').update({ nom, description: description || null }).eq('slug', o.slug).select('slug,nom,description');
+  const { data, error } = await sb.from('portail_outils').update(maj).eq('slug', o.slug).select('slug,nom,description,marque');
   btn.disabled = false;
   if (error || !data?.length) {
+    const script = 'marque' in maj ? '19_marque_outil.sql' : '9_renommer_outils.sql';
     setMsg(msg, error?.code === '23514' ? 'Nom de 2 à 40 caractères, description de 160 caractères au plus.'
-      : !error || error.code === '42501' ? 'Modification refusée : exécutez le fichier SQL « 9_renommer_outils.sql » dans Supabase.'
+      : !error || error.code === '42501' ? `Modification refusée : exécutez le fichier SQL « ${script} » dans Supabase.`
       : 'Enregistrement impossible. Réessayez.');
     return;
   }
   Object.assign(o, data[0]);
-  // la vue « Mes outils » et « Mon compte » prennent le nouveau nom sans recharger la page
-  S.outils.forEach(x => { if (x.slug === o.slug) { x.nom = o.nom; x.description = o.description; } });
-  renderTools(); renderAccount();
-  setMsg(msg, '', 'ok'); toast(`Outil renommé : ${o.nom}`);
+  // « Mes outils » et « Mon compte » prennent le nouveau nom et la nouvelle marque sans recharger la page
+  S.outils.forEach(x => { if (x.slug === o.slug) { x.nom = o.nom; x.description = o.description; x.marque = o.marque; } });
+  renderMarques(); appliquerBrand(S.view); renderTools(); renderAccount();
+  setMsg(msg, '', 'ok');
+  toast('marque' in maj && Object.keys(maj).length === 1 ? `${o.nom} : marque ${MARQUE_LABEL[o.marque]}` : `Outil enregistré : ${o.nom}`);
 }
 document.addEventListener('submit', e => {
   const f = e.target.closest('[data-outil-form]'); if (!f) return;
@@ -766,9 +819,9 @@ async function enterApp(session, { fresh = false } = {}) {
   if (!l.hidden) { await $('#loginCard').animate([{ opacity: 1 }, { opacity: 0, transform: 'translateY(-10px) scale(.98)' }], { duration: 240, fill: 'forwards' }).done; l.hidden = true; $('#loginCard').getAnimations().forEach(a => a.cancel()); }
   const start = location.hash === '#compte' ? 'compte' : (location.hash === '#admin' && S.admin) ? 'admin' : 'outils';
   S.view = start; $$('.view').forEach(v => { v.hidden = v.dataset.view !== start; });
-  $$('.scene').forEach(s => s.classList.toggle('on', s.dataset.scene === start));
+  S.marque = store.get(MARQUE_CLE, 'tous');
   $('#app').hidden = false;
-  renderLogos(); renderNav(); renderHero(); renderPoles(); renderTools(); renderAccount(); syncTheme();
+  renderLogos(); renderNav(); renderHero(); renderPoles(); renderMarques(); appliquerBrand(start); renderTools(); renderAccount(); syncTheme();
   $('.topbar').animate([{ opacity: 0, transform: 'translate(-50%,-14px)' }, { opacity: 1, transform: 'translate(-50%,0)' }], { duration: 620, easing: EASE });
   $('#ticketBtn').animate([{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], { duration: 560, delay: 300, easing: EASE, fill: 'backwards' });
   stagger($(`#v-${start}`));
@@ -818,7 +871,7 @@ async function logout() {
   await $('#app').animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, fill: 'forwards' }).done;
   coffreVerrouiller();
   await sb.auth.signOut();
-  S.user = null; S.outils = []; $('#app').getAnimations().forEach(a => a.cancel());
+  S.user = null; S.outils = []; S.marque = 'tous'; appliquerBrand('outils'); $('#app').getAnimations().forEach(a => a.cancel());
   history.replaceState(null, '', location.pathname); showLogin();
 }
 $('#logoutBtn').onclick = logout; $('#logoutBtn2').onclick = logout;

@@ -28,6 +28,13 @@ Aucun build, aucune dépendance hors supabase-js 2.45.4 (même version que la ch
 
 Insérer une ligne dans `portail_outils` (slug, nom, description en une phrase orientée tâche, url, marque, pôle, ordre), puis ajouter la lecture de sa table de membres dans `portail_mes_outils()`. Optionnel : une icône dans `TOOL_ICON` et un libellé court dans `TOOL_SHORT` (`app.js`).
 
+## Filtre par marque (Mes outils)
+
+- Au-dessus des tuiles : « Tous les outils », puis Énergies, Granulés, Transport, Groupe. Seules apparaissent les marques où la personne a au moins un outil (lu dans `portail_mes_outils()`, donc dans ses droits). Une personne dont tous les outils sont d'une seule marque ne voit pas la barre.
+- La marque choisie habille « Mes outils » avec sa charte (`html[data-brand]` : couleurs, fond et formes, mêmes variables que `hympyr_charte_graphique`). « Tous les outils », Mon compte et l'Administration restent aux couleurs du Groupe. Le logo reste celui du Groupe.
+- Le dernier filtre est mémorisé sur l'appareil (`localStorage` `hy-portail-marque`), simple confort.
+- La marque d'un outil (`portail_outils.marque`) se change dans Administration > Outils. Prérequis : `sql/19_marque_outil.sql` (droit d'écriture pour les administrateurs, trace `marque_outil` dans l'historique).
+
 ## Connexion unique
 
 Le portail est la seule page de connexion. Tous les outils sont servis depuis la même origine (`hympyr-energies.github.io`) et lisent la même session supabase-js : une connexion au portail ouvre la charte, le pilotage et les deux cockpits ; une déconnexion, où qu'elle soit faite, les ferme tous.

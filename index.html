@@ -28,7 +28,7 @@
 </script>
 <!-- ?v= : à changer à chaque mise à jour, sinon le navigateur peut garder l'ancienne version en cache. styles.css = feuille de style de la charte graphique (référence), portail.css = ajouts propres au portail -->
 <link rel="stylesheet" href="styles.css?v=20261127a">
-<link rel="stylesheet" href="portail.css?v=20261127b">
+<link rel="stylesheet" href="portail.css?v=20261130a">
 </head>
 <body>
 
@@ -37,6 +37,12 @@
     <span class="sh circle" style="--c:#28CB88;background:var(--c);width:40vmax;height:40vmax;left:-12vmax;top:-14vmax;--dx:60px;--dy:40px"></span>
     <span class="sh square" style="--c:#286ACB;background:var(--c);width:28vmax;height:28vmax;right:-6vmax;top:18vh;--dx:-50px;--dy:50px;--rot:30deg"></span>
     <span class="sh circle" style="--c:#CB7A28;background:var(--c);width:30vmax;height:30vmax;left:30vw;bottom:-20vmax;--dx:40px;--dy:-60px"></span>
+  </div>
+  <!-- filtre par marque : mêmes formes, couleurs de la marque choisie (variables de la charte, html[data-brand]) -->
+  <div class="scene" data-scene="outils-marque">
+    <span class="sh circle" style="--c:var(--accent);background:var(--c);width:40vmax;height:40vmax;left:-12vmax;top:-14vmax;--dx:60px;--dy:40px"></span>
+    <span class="sh square" style="--c:var(--action);background:var(--c);width:28vmax;height:28vmax;right:-6vmax;top:18vh;--dx:-50px;--dy:50px;--rot:30deg"></span>
+    <span class="sh circle" style="--c:var(--soft);background:var(--c);width:30vmax;height:30vmax;left:30vw;bottom:-20vmax;--dx:40px;--dy:-60px"></span>
   </div>
   <div class="scene" data-scene="admin">
     <span class="sh square" style="--c:var(--soft);width:34vmax;height:34vmax;left:-10vmax;top:-8vmax;--dx:40px;--dy:30px;--rot:20deg"></span>
@@ -101,7 +107,10 @@
       </div>
       <div class="tools-head" data-st>
         <h2>Mes outils</h2>
-        <div class="seg glass glide scroll" id="poleSeg" role="tablist" aria-label="Filtrer par pôle" hidden></div>
+        <div class="tools-filtres">
+          <div class="seg glass glide scroll" id="marqueSeg" role="tablist" aria-label="Filtrer par marque" hidden></div>
+          <div class="seg glass glide scroll" id="poleSeg" role="tablist" aria-label="Filtrer par pôle" hidden></div>
+        </div>
       </div>
       <div class="tools" id="tools" aria-live="polite"></div>
       <p class="muted tools-foot" data-st>Un outil manque ? <button class="btn text sm" type="button" data-ticket="acces">Demander un accès</button></p>
@@ -161,8 +170,8 @@
 </div>
 
 <script src="config.js"></script>
-<script src="app.js?v=20261127a"></script>
-<script src="historique.js?v=20261127c"></script>
+<script src="app.js?v=20261130a"></script>
+<script src="historique.js?v=20261130a"></script>
 <script src="coffre.js?v=20261127c"></script>
 </body>
 </html>

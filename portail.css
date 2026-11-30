@@ -15,6 +15,11 @@ html[data-theme="dark"] .tool[data-marque="groupe"]{--tc:#DEDCD5}
 .stat span{font-size:13px;color:var(--muted)}
 
 .tools-head{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.tools-filtres{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:10px;min-width:0;max-width:100%}
+.tools-filtres .seg{max-width:100%}
+/* Filtre par marque : fondu de toute la page (repris de la charte) ou, sans View Transitions, transition douce des couleurs */
+html.vt-brand::view-transition-old(root),html.vt-brand::view-transition-new(root){animation-duration:640ms;animation-timing-function:var(--ease-io)}
+html.soft-swap body,html.soft-swap body *{transition:background-color .7s var(--ease-io),color .7s var(--ease-io),border-color .7s var(--ease-io),fill .7s,stroke .7s!important}
 .tools{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
 .tool{display:flex;flex-direction:column;gap:12px;min-height:196px;padding:24px;border-radius:var(--r-lg);
   text-decoration:none;color:var(--text);overflow:hidden;cursor:pointer}
@@ -46,6 +51,7 @@ html[data-theme="light"] .tool[data-marque="granules"] .t-mark{color:#8A4E12}
 @media (max-width:860px){
   .portail-hero{grid-template-columns:1fr;padding:28px}
   .tools{grid-template-columns:1fr}
+  .tools-filtres{justify-content:flex-start;width:100%}
   .tool{min-height:0}
 }
 
@@ -63,7 +69,7 @@ a.bb{text-decoration:none}
 .adm-row{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,2fr) auto;align-items:center;gap:16px;padding:16px 20px;border-radius:var(--r-lg)}
 .adm-row.off{opacity:.62}
 .adm-intro{font-size:13.5px;margin:0 0 14px}
-.adm-outil{align-items:end}
+.adm-outil{align-items:end;grid-template-columns:minmax(0,1.2fr) minmax(0,2fr) minmax(140px,.8fr) auto}
 .adm-outil .msg{grid-column:1/-1;margin:0}
 .adm-outil .msg:empty{display:none}
 .adm-who b{display:block;color:var(--head);font-weight:600;overflow-wrap:anywhere}

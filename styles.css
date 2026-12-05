@@ -282,6 +282,15 @@ textarea.input{padding:14px 18px;min-height:120px;resize:vertical;line-height:1.
 .msg{font-size:13px;min-height:0;overflow:hidden;transition:opacity .3s var(--ease)}
 .msg.err{color:var(--err)} .msg.ok{color:var(--ok)}
 .login-foot{margin-top:18px;display:flex;justify-content:center}
+/* Connexion réussie : coche verte Hympyr Energies (#28CB88 / #073D27, charte) au centre de la carte */
+.login-card{position:relative}
+.login-ok{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;pointer-events:none}
+.login-ok[hidden]{display:none}
+.login-ok svg{width:96px;height:96px;overflow:visible}
+.login-ok .ok-halo{fill:#28CB88;opacity:.16;transform-origin:48px 48px}
+.login-ok .ok-disc{fill:#28CB88;transform-origin:48px 48px}
+.login-ok .ok-tick{fill:none;stroke:#073D27;stroke-width:7;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:0}
+.login-ok p{margin:0;font-size:15px;font-weight:600;color:var(--head)}
 
 /* =========================================================
    APP SHELL

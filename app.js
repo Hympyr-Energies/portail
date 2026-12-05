@@ -773,6 +773,7 @@ function showLogin() {
   const n = nomOutilDeRetour();
   if (n) $('#loginLead').textContent = `Connectez-vous pour ouvrir ${n}. Le même compte vaut pour tous les outils Hympyr.`;
   renderLogos();
+  reinitLoginOk();
   $('#app').hidden = true; $('#login').hidden = false;
   $('#loginCard').animate([{ opacity: 0, transform: 'translateY(16px) scale(.98)' }, { opacity: 1, transform: 'none' }], { duration: 620, easing: EASE });
 }
@@ -782,6 +783,31 @@ function showForcePwd() {
   $('#loginTitle').textContent = 'Choisissez votre mot de passe';
   $('#loginLead').textContent = "Vous vous êtes connecté avec un mot de passe temporaire. Choisissez le vôtre : il vaudra pour tous les outils Hympyr.";
   setTimeout(() => $('#newPassword').focus({ preventScroll: true }), 300);
+}
+/* Connexion réussie : la carte s'efface au profit d'une coche verte qui se dessine (~1 s au total),
+   puis on entre dans le portail. Rien de bloquant : les données sont déjà chargées à ce stade. */
+async function celebrerConnexion() {
+  const card = $('#loginCard'), ok = $('#loginOk');
+  const contenu = [...card.children].filter(n => n !== ok && !n.matches('.logo')); // le logo reste, le reste s'efface
+  ok.hidden = false;
+  const disc = $('.ok-disc', ok), halo = $('.ok-halo', ok), tick = $('.ok-tick', ok), txt = $('p', ok);
+  if (RM) { // mouvement réduit : simple fondu, sans tracé ni changement d'échelle
+    contenu.forEach(n => n.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'forwards' }));
+    await ok.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, fill: 'both' }).done;
+    await new Promise(r => setTimeout(r, 450));
+    return;
+  }
+  contenu.forEach(n => n.animate([{ opacity: 1, filter: 'blur(0)' }, { opacity: 0, filter: 'blur(4px)' }], { duration: 220, easing: 'ease-out', fill: 'forwards' }));
+  disc.animate([{ transform: 'scale(.4)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }], { duration: 420, delay: 120, easing: EASE, fill: 'both' });
+  halo.animate([{ transform: 'scale(.6)', opacity: 0 }, { transform: 'scale(1)', opacity: .16 }], { duration: 560, delay: 220, easing: EASE, fill: 'both' });
+  txt.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 320, delay: 380, easing: EASE, fill: 'both' });
+  await tick.animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: 340, delay: 320, easing: 'cubic-bezier(.65,0,.35,1)', fill: 'both' }).done;
+  await new Promise(r => setTimeout(r, 260)); // temps de lecture, puis sortie douce de la carte
+}
+function reinitLoginOk() {
+  const card = $('#loginCard'), ok = $('#loginOk');
+  ok.hidden = true;
+  [...card.querySelectorAll('*'), ok].forEach(n => n.getAnimations().forEach(a => a.cancel()));
 }
 async function enterApp(session, { fresh = false } = {}) {
   S.user = session.user;
@@ -809,6 +835,8 @@ async function enterApp(session, { fresh = false } = {}) {
   }
   // Retour vers l'outil qui a renvoyé ici (?retour=…), seulement s'il fait partie des outils autorisés
   const cible = outilDeRetour();
+  // Coche verte seulement quand l'écran de connexion est affiché (pas lors d'une reprise de session)
+  if (!$('#login').hidden) await celebrerConnexion();
   if (cible) {
     if (cible.outil) { await journal('ouverture_outil', cible.outil.slug); location.replace(cible.url); return; }
     toast("Vous n'avez pas accès à cet outil. Demandez un accès avec le bouton ticket.", 'x');
@@ -816,7 +844,7 @@ async function enterApp(session, { fresh = false } = {}) {
   history.replaceState(null, '', location.pathname + location.hash);
 
   const l = $('#login');
-  if (!l.hidden) { await $('#loginCard').animate([{ opacity: 1 }, { opacity: 0, transform: 'translateY(-10px) scale(.98)' }], { duration: 240, fill: 'forwards' }).done; l.hidden = true; $('#loginCard').getAnimations().forEach(a => a.cancel()); }
+  if (!l.hidden) { await $('#loginCard').animate([{ opacity: 1 }, { opacity: 0, transform: 'translateY(-10px) scale(.98)' }], { duration: 240, fill: 'forwards' }).done; l.hidden = true; $('#loginCard').getAnimations().forEach(a => a.cancel()); reinitLoginOk(); }
   const start = location.hash === '#compte' ? 'compte' : (location.hash === '#admin' && S.admin) ? 'admin' : 'outils';
   S.view = start; $$('.view').forEach(v => { v.hidden = v.dataset.view !== start; });
   S.marque = store.get(MARQUE_CLE, 'tous');

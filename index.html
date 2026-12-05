@@ -27,7 +27,7 @@
   (function(){try{var t=JSON.parse(localStorage.getItem('hy-theme'));if(t!=='light'&&t!=='dark'){t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}document.documentElement.dataset.theme=t}catch(e){}})();
 </script>
 <!-- ?v= : à changer à chaque mise à jour, sinon le navigateur peut garder l'ancienne version en cache. styles.css = feuille de style de la charte graphique (référence), portail.css = ajouts propres au portail -->
-<link rel="stylesheet" href="styles.css?v=20261127a">
+<link rel="stylesheet" href="styles.css?v=20261205a">
 <link rel="stylesheet" href="portail.css?v=20261130a">
 </head>
 <body>
@@ -75,6 +75,15 @@
       <button class="btn block mag" type="submit">Enregistrer le mot de passe</button>
     </form>
     <div class="login-foot"><button class="btn text sm" id="forgotBtn" type="button">Mot de passe oublié ?</button></div>
+    <!-- Coche verte affichée ~1 s après une connexion réussie, avant l'entrée dans le portail -->
+    <div class="login-ok" id="loginOk" role="status" hidden>
+      <svg viewBox="0 0 96 96" aria-hidden="true">
+        <circle class="ok-halo" cx="48" cy="48" r="46"/>
+        <circle class="ok-disc" cx="48" cy="48" r="34"/>
+        <path class="ok-tick" pathLength="1" d="M33 49.5l10 10 20-22"/>
+      </svg>
+      <p>Connexion réussie</p>
+    </div>
   </div>
 </section>
 
@@ -170,7 +179,7 @@
 </div>
 
 <script src="config.js"></script>
-<script src="app.js?v=20261130a"></script>
+<script src="app.js?v=20261205a"></script>
 <script src="historique.js?v=20261130a"></script>
 <script src="coffre.js?v=20261127c"></script>
 </body>

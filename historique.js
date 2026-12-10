@@ -32,6 +32,9 @@ const H_ACTION = {
   marque_outil: 'Marque d\'un outil modifiée',
   ticket_statut: 'Statut d\'un ticket modifié',
   rappels_reprogrammes: 'Rappels d\'un autre compte reprogrammés',
+  statut_appel_ajoute: 'Statut d\'appel ajouté (cockpit appels)',
+  statut_appel_modifie: 'Statut d\'appel modifié (cockpit appels)',
+  statut_appel_supprime: 'Statut d\'appel supprimé (cockpit appels)',
   coffre_cree: 'Coffre des mots de passe créé',
   coffre_lecture: 'Coffre chiffré téléchargé',
   coffre_deverrouille: 'Coffre déverrouillé',
@@ -53,12 +56,14 @@ const H_CAT = [['tout', 'Tout'], ['mdp', 'Mots de passe'], ['droits', 'Droits et
 function hCat(a) {
   if (a === 'mot_de_passe' || a.startsWith('coffre_')) return 'mdp';
   if (a.startsWith('acces_') || a.startsWith('admin_')) return 'droits';
-  if (a === 'renommer_outil' || a === 'marque_outil' || a === 'ticket_statut' || a === 'rappels_reprogrammes') return 'outils';
+  if (a === 'renommer_outil' || a === 'marque_outil' || a === 'ticket_statut' || a === 'rappels_reprogrammes' || a.startsWith('statut_appel_')) return 'outils';
   return 'comptes';
 }
 const H_ORIGINE = { outil: 'depuis l\'écran d\'un outil', serveur: 'via la gestion des comptes', sql: 'automatique ou SQL' };
 const H_CHAMP = { prenom: 'Prénom', nom: 'Nom', pole: 'Pôle', email: 'E-mail', role: 'Rôle', expire_le: 'Fin d\'accès', description: 'Description', marque: 'Marque',
-  actif: 'Compte actif', admin_portail: 'Administrateur', version: 'Version de la clé', rappel_date: 'Date de rappel' };
+  actif: 'Compte actif', admin_portail: 'Administrateur', version: 'Version de la clé', rappel_date: 'Date de rappel',
+  libelle: 'Libellé', ton: 'Couleur', termine: 'Clôt la fiche' };
+const H_TON = { appeler: 'bleu', rappeler: 'orange', injoignable: 'gris', fait: 'vert', termine: 'discret' };
 const H_COFFRE_CHAMP = { entite: 'entité', usage: 'usage', identifiant: 'identifiant', mot_de_passe: 'mot de passe', url: 'URL' };
 
 const hDate = v => new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', day: 'numeric', month: 'short', year: 'numeric',
@@ -70,6 +75,7 @@ function hValeur(k, v) {
   if (k === 'pole') return POLE_LABEL[v] || v;
   if (k === 'marque') return MARQUE_LABEL[v] || v;
   if (k === 'expire_le') return dCourt(v);
+  if (k === 'ton') return H_TON[v] || v;
   if (typeof v === 'boolean') return v ? 'oui' : 'non';
   return String(v);
 }
@@ -110,6 +116,8 @@ function hDetails(l) {
   if (d.entrees_rechiffrees !== undefined) out.push(`${d.entrees_rechiffrees} ligne${d.entrees_rechiffrees > 1 ? 's' : ''} rechiffrée${d.entrees_rechiffrees > 1 ? 's' : ''}`);
   if (l.action === 'coffre_lecture' && d.entrees !== undefined) out.push(`${d.entrees} ligne${d.entrees > 1 ? 's' : ''} chiffrée${d.entrees > 1 ? 's' : ''}`);
   if (l.action === 'rappels_reprogrammes' && d.nombre) out.push(`${d.nombre} rappel${d.nombre > 1 ? 's' : ''} déplacé${d.nombre > 1 ? 's' : ''}` + (!l.cible_email && d.compte ? ` (compte ${d.compte})` : ''));
+  if (l.action.startsWith('statut_appel_') && d.statut) out.push('Statut : ' + d.statut);
+  if (l.action === 'statut_appel_supprime') out.push(d.fiches ? `${d.fiches} fiche${d.fiches > 1 ? 's passées' : ' passée'} à « ${d.remplacement} »` : 'Aucune fiche concernée');
   if (l.action === 'ticket_statut' && d.statut) out.push('Nouveau statut : ' + ((TICKET_STATUT.find(s => s[0] === d.statut) || [])[1] || d.statut));
   if (l.action === 'creer' && Array.isArray(d.acces) && d.acces.length) out.push('Outils : ' + d.acces.map(a => `${hOutil(a.outil_slug)} (${ROLE_LABEL[a.role] || a.role})`).join(', '));
   return out;

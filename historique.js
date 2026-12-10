@@ -108,8 +108,8 @@ function hDetails(l) {
     const a = av[k], b = ap[k];
     if (JSON.stringify(a) === JSON.stringify(b)) continue;
     const lib = H_CHAMP[k] || k;
-    if (l.action === 'acces_ajoute' || l.action === 'collaborateur_ajoute') out.push(`${lib} : ${hValeur(k, b)}`);
-    else if (l.action === 'acces_retire' || l.action === 'collaborateur_supprime') out.push(`${lib} : ${hValeur(k, a)}`);
+    if (l.action === 'acces_ajoute' || l.action === 'collaborateur_ajoute' || l.action === 'statut_appel_ajoute') out.push(`${lib} : ${hValeur(k, b)}`);
+    else if (l.action === 'acces_retire' || l.action === 'collaborateur_supprime' || l.action === 'statut_appel_supprime') out.push(`${lib} : ${hValeur(k, a)}`);
     else out.push(`${lib} : ${hValeur(k, a)} → ${hValeur(k, b)}`);
   }
   if (Array.isArray(d.champs) && d.champs.length) out.push('Champs modifiés : ' + d.champs.map(c => H_COFFRE_CHAMP[c] || c).join(', '));
